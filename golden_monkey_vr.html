@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金丝猴馆沉浸式VR参观</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 100;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            z-index: 100;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 0 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { background: #45a049; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h3>🐒 金丝猴馆VR参观</h3>
+        <p>拖动画面查看四周 | 点击按钮了解更多</p>
+    </div>
+    <div id="controls">
+        <button onclick="showInfo('intro')">金丝猴介绍</button>
+        <button onclick="showInfo('habitat')">栖息地</button>
+        <button onclick="showInfo('diet')">食性</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        // 初始化场景
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 创建全景球体
+        const geometry = new THREE.SphereGeometry(500, 60, 40);
+        geometry.scale(-1, 1, 1); // 反转法线，从内部看
+
+        // 创建纹理 - 使用渐变模拟全景背景（实际可替换为真实全景图）
+        const canvas = document.createElement('canvas');
+        canvas.width = 2048;
+        canvas.height = 1024;
+        const ctx = canvas.getContext('2d');
+        
+        // 绘制天空背景
+        const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        skyGradient.addColorStop(0, '#87CEEB');
+        skyGradient.addColorStop(0.3, '#98D8C8');
+        skyGradient.addColorStop(0.5, '#90EE90');
+        skyGradient.addColorStop(0.7, '#228B22');
+        skyGradient.addColorStop(1, '#006400');
+        ctx.fillStyle = skyGradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // 绘制树木
+        ctx.fillStyle = '#2E8B57';
+        for(let i=0; i<50; i++) {
+            const x = Math.random() * canvas.width;
+            const h = 100 + Math.random() * 200;
+            ctx.beginPath();
+            ctx.moveTo(x, canvas.height * 0.6);
+            ctx.lineTo(x-30, canvas.height * 0.6 + h);
+            ctx.lineTo(x+30, canvas.height * 0.6 + h);
+            ctx.fill();
+        }
+        
+        // 绘制金丝猴剪影
+        ctx.fillStyle = '#DAA520';
+        ctx.beginPath();
+        ctx.arc(canvas.width * 0.3, canvas.height * 0.4, 40, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(canvas.width * 0.7, canvas.height * 0.5, 30, 0, Math.PI * 2);
+        ctx.fill();
+
+        const texture = new THREE.CanvasTexture(canvas);
+        const material = new THREE.MeshBasicMaterial({ map: texture });
+        const sphere = new THREE.Mesh(geometry, material);
+        scene.add(sphere);
+
+        // 添加灯光
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(0, 1, 0);
+        scene.add(light);
+
+        // 设置相机位置
+        camera.position.set(0, 0, 0.1);
+
+        // 添加控制器
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableZoom = false;
+        controls.rotateSpeed = 0.3;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.5;
+
+        // 信息展示功能
+        function showInfo(type) {
+            let message = '';
+            switch(type) {
+                case 'intro':
+                    message = '🐒 金丝猴（Golden Snub-nosed Monkey）\n\n学名：Rhinopithecus roxellana\n国家一级保护动物，毛色金黄，面部蓝色，鼻子朝天。';
+                    break;
+                case 'habitat':
+                    message = '🌲 栖息地\n\n主要生活在海拔1500-3300米的高山森林中，适应寒冷气候。';
+                    break;
+                case 'diet':
+                    message = '🍃 食性\n\n主要以树叶、嫩芽、果实为食，也吃昆虫和鸟蛋。';
+                    break;
+            }
+            alert(message);
+        }
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 响应窗口大小变化
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
